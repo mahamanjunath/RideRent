@@ -1,0 +1,243 @@
+==============================================================
+   RideRent - VIVA PREPARATION GUIDE
+==============================================================
+
+PART A. EVERY JAVA FILE IN ONE PARAGRAPH
+--------------------------------------------------------------
+
+Main.java
+  Starting point. main() just creates "new RideRentGUI()", which
+  opens the window.
+
+Vehicle.java  (ABSTRACT class)
+  Parent of all vehicles. Private fields: vehicleId, name, status.
+  Two constructors. Abstract methods getType(), getCityRate(),
+  getVillageRate() - every child MUST write them. Normal methods:
+  getRate(location) picks city or village rate, calculateRent(location,
+  hours) = rate x hours, getDescription() (children override it),
+  toString() (so it shows nicely in drop-downs).
+
+Car.java / Bike.java / Scooty.java  (CHILD classes)
+  "extends Vehicle". Each overrides getType(), getCityRate(),
+  getVillageRate() and getDescription() with its own values.
+  Car has an extra field "seats" (5 or 7) and returns different
+  rates using if-else.
+
+Customer.java
+  Stores customerId, name, phone, licenceNumber (all private) with
+  getters/setters.
+
+Booking.java
+  Stores one rental: IDs, names, location, hours, date, estimated
+  amount, status ("Active"/"Completed") and - after return - extra km,
+  late hours, damage, fine and final amount. Constructor 1 makes a new
+  booking from Customer + Vehicle objects; constructor 2 rebuilds a
+  booking read from the file. completeBooking(payment) copies the bill
+  into the booking. getBookingSlip() returns the printed slip.
+
+Payment.java
+  Calculates the final bill. Constants EXTRA_KM_RATE = 15 and
+  LATE_HOUR_RATE = 100. getFinalAmount() = rent + extraKm*15 +
+  lateHours*100 + damage + fine. generateBill() builds the itemised bill.
+
+Admin.java
+  Private username and password. login(user, pass) returns true/false.
+
+RentalSystem.java  (the "brain")
+  Holds ArrayList<Vehicle>, ArrayList<Customer>, ArrayList<Booking>.
+  Methods: addVehicle, removeVehicle, toggleMaintenance,
+  registerCustomer, createBooking, returnVehicle, find... methods,
+  dashboard counts and revenue. Saves to files after every change.
+  Adds sample data on the first run.
+
+FileManager.java
+  File handling. saveVehicles/loadVehicles, saveCustomers/
+  loadCustomers, saveBookings/loadBookings. Each object = one line in
+  a text file, values separated by "|". Uses PrintWriter + FileWriter
+  to write and BufferedReader + FileReader to read.
+
+RideRentGUI.java
+  The window. "extends JFrame implements ActionListener".
+  Left: sidebar buttons. Right: a CardLayout panel with 7 pages
+  (Dashboard, Vehicles, Customers, Booking, History, Return, Admin).
+  Every button calls addActionListener(this), so one method
+  actionPerformed() decides what to do with if-else on e.getSource().
+  Each page has a create...Page() method (builds it) and a refresh...()
+  method (reloads the latest data).
+
+
+PART B. WHERE EACH OOP CONCEPT IS USED
+--------------------------------------------------------------
+
+1. CLASSES AND OBJECTS
+   Classes: Vehicle, Car, Bike, Scooty, Customer, Booking, Payment,
+   Admin, RentalSystem, FileManager, RideRentGUI, Main.
+   Objects are created with "new", e.g.
+     new Car("V101", "Hyundai Creta", 5)        RentalSystem.addSampleData()
+     new Customer(id, name, phone, licence)    RentalSystem.registerCustomer()
+     new Booking(id, customer, vehicle, ...)   RentalSystem.createBooking()
+     new Payment(rent, km, late, damage, fine) RideRentGUI.createPaymentFromForm()
+     new RentalSystem()                        RideRentGUI constructor
+
+2. ENCAPSULATION
+   Every field in every model class is "private". Other classes can
+   only use public getters/setters. Example: Admin's password is
+   private and there is NO getPassword() - the only way to use it is
+   login(). The GUI never touches the ArrayLists directly; it calls
+   RentalSystem methods.
+
+3. INHERITANCE
+   Car extends Vehicle, Bike extends Vehicle, Scooty extends Vehicle.
+   Children get vehicleId, name, status, getRate(), calculateRent()
+   from the parent and call the parent constructor using super(...).
+   Also: RideRentGUI extends JFrame (inherits window behaviour).
+
+4. ABSTRACTION
+   Vehicle is "abstract" with 3 abstract methods. We cannot create
+   "new Vehicle()"; the parent only says WHAT a vehicle must provide,
+   each child decides HOW.
+
+5. POLYMORPHISM (runtime)
+   A parent reference holds a child object:
+     Vehicle v1 = new Car("V101", "Hyundai Creta", 5);
+     Vehicle v3 = new Bike("V103", "Royal Enfield");
+   ArrayList<Vehicle> stores Cars, Bikes and Scooties together.
+   When the code calls v.getCityRate() or v.getType(), Java decides
+   AT RUNTIME which child's method to run. Best places to show:
+     - RideRentGUI.createRateChartBox(): Vehicle[] samples = {Car, Car,
+       Bike, Scooty} and one loop prints all 4 different rates.
+     - Vehicle.getRate(): calls getCityRate() without knowing the type.
+     - FileManager.loadVehicles(): "Vehicle vehicle = new Car/Bike/..."
+
+6. CONSTRUCTORS (and constructor overloading)
+   Every class has a constructor. Vehicle, Car, Bike, Scooty and
+   Booking have TWO constructors each (overloading): one for new
+   objects and one for objects loaded from the file.
+   super(...) is used by child constructors to call Vehicle's
+   constructor.
+
+7. METHOD OVERRIDING
+   getType(), getCityRate(), getVillageRate(), getDescription() are
+   overridden in Car, Bike, Scooty. toString() is overridden in
+   Vehicle, Customer and Booking. actionPerformed() is overridden in
+   RideRentGUI. Each is marked with @Override.
+
+
+PART C. HOW BOOKING AND BILLING WORK (step by step)
+--------------------------------------------------------------
+
+BOOKING
+ 1. User selects customer, vehicle, location and hours.
+ 2. "Calculate Rent" -> vehicle.calculateRent(location, hours)
+      -> getRate(location) -> getCityRate() or getVillageRate()
+      -> rate x hours.
+    Example: Hyundai Creta (5-seater), City, 5 hours = 300 x 5 = Rs.1500
+ 3. "Confirm Booking" -> RentalSystem.createBooking():
+      - booking ID = "BK" + (1001 + number of bookings)
+      - new Booking(...) object, added to the ArrayList
+      - vehicle.setStatus("Booked")
+      - saveAll() writes all text files.
+
+RETURN AND BILL
+ 1. User selects an active booking and enters extra km, late hours,
+    damage and fines (empty = 0).
+ 2. new Payment(rent, extraKm, lateHours, damage, fine)
+ 3. Final = rent + extraKm x 15 + lateHours x 100 + damage + fine
+    Example: 1500 + 10x15 + 2x100 + 500 + 300 = Rs.2650
+ 4. "Confirm Return" -> RentalSystem.returnVehicle():
+      - booking.completeBooking(payment) -> status "Completed"
+      - vehicle.setStatus("Available")
+      - saveAll()
+
+
+PART D. 15 VIVA QUESTIONS WITH ANSWERS
+--------------------------------------------------------------
+
+Q1. What is your project about?
+A.  RideRent is a Java Swing desktop application to manage a vehicle
+    rental business: vehicles, customers, bookings, returns with an
+    itemised bill and an admin panel. Data is saved in text files.
+
+Q2. Why did you make Vehicle an abstract class?
+A.  Because "a vehicle" on its own has no fixed rate - only a car,
+    bike or scooty does. Abstract methods force every child class to
+    give its own type and rates, and nobody can create a plain Vehicle.
+
+Q3. What is the difference between an abstract class and a normal class?
+A.  An abstract class cannot be instantiated and can have abstract
+    methods (no body). A normal class can be instantiated and all its
+    methods have bodies. Vehicle has both abstract and normal methods.
+
+Q4. Where have you used inheritance?
+A.  Car, Bike and Scooty extend Vehicle. They reuse vehicleId, name,
+    status, getRate() and calculateRent() from Vehicle and only write
+    what is different (type, rates, description).
+
+Q5. Explain runtime polymorphism in your project.
+A.  "Vehicle v = new Car(...)" - the reference is Vehicle but the object
+    is Car. When we call v.getCityRate(), Java checks the actual object
+    at runtime and runs Car's method. That is why one ArrayList<Vehicle>
+    and one loop work for every vehicle type.
+
+Q6. What is method overriding? Give an example.
+A.  A child class writes its own version of a parent method with the
+    same name and parameters. Bike overrides getCityRate() to return
+    150. @Override tells the compiler to check it.
+
+Q7. What is the difference between overloading and overriding?
+A.  Overloading: same name, different parameters, in the same class
+    (e.g. Vehicle's two constructors). Overriding: same name and same
+    parameters in a child class (e.g. getType() in Car).
+
+Q8. How is encapsulation implemented?
+A.  All fields are private and accessed through public getters and
+    setters. The admin password has no getter at all - it can only be
+    checked through login().
+
+Q9. What is the use of "super" in your code?
+A.  super(vehicleId, name) in Car/Bike/Scooty calls the Vehicle
+    constructor so the parent's private fields are initialised.
+
+Q10. Why did you use ArrayList instead of an array?
+A.  An array has a fixed size. ArrayList grows automatically when we
+    add vehicles, customers or bookings and has easy add(), remove(),
+    get() and size() methods.
+
+Q11. How is data saved after the application is closed?
+A.  FileManager writes every object as one line in a text file
+    (e.g. "V101|Hyundai Creta|5-Seater Car|Available") using
+    PrintWriter. On startup it reads each line with BufferedReader,
+    splits it at "|" and creates the objects again.
+
+Q12. How is the booking ID generated?
+A.  "BK" + (1001 + number of existing bookings), so the first booking
+    is BK1001, then BK1002 ... Vehicle IDs use the highest existing
+    number + 1 so removed vehicles never cause duplicate IDs.
+
+Q13. How does vehicle availability change automatically?
+A.  createBooking() sets the vehicle status to "Booked" and only
+    "Available" vehicles appear in the booking list. returnVehicle()
+    sets it back to "Available". Admin can also set "Maintenance".
+
+Q14. How do the buttons work in Swing?
+A.  Each button is registered with addActionListener(this). When it
+    is clicked, Swing calls actionPerformed(ActionEvent e). We use
+    e.getSource() with if-else to find which button was clicked and
+    call the matching method.
+
+Q15. What is CardLayout and why did you use it?
+A.  CardLayout stacks many panels on top of each other and shows one
+    at a time, like a deck of cards. Each page is a card; clicking a
+    sidebar button calls cardLayout.show(contentPanel, "PageName").
+
+
+PART E. EXTRA QUICK ANSWERS
+--------------------------------------------------------------
+ * Why "implements ActionListener"? Swing requires it to receive clicks;
+   it is the only interface used.
+ * What does @Override do? Asks the compiler to confirm we are really
+   overriding a parent method (catches spelling mistakes).
+ * What does try-catch do in FileManager? If a file cannot be read or
+   written, the program prints an error instead of crashing.
+ * What is a constant? Payment.EXTRA_KM_RATE is "static final" - shared
+   by all objects and cannot be changed.
