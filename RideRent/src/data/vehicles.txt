@@ -1,8 +1,0 @@
-V101|Hyundai Creta|5-Seater Car|Available
-V102|Toyota Innova|7-Seater Car|Available
-V103|Royal Enfield|Bike|Available
-V104|Honda Activa|Scooty|Available
-V105|Maruti Swift|5-Seater Car|Available
-V106|Kia Carens|7-Seater Car|Available
-V107|Bajaj Pulsar|Bike|Available
-V108|TVS Jupiter|Scooty|Available
